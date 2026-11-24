@@ -23,6 +23,7 @@ import {
 import { uploadMedia } from "../utils/uploadToCloudinary.js";
 import { MarkLessonCompletedEnrollmentResponse } from "../types/enrollment.types.js";
 import { issueCertificateIfEligible } from "./certificate.service.js";
+import { signRecordingVideos } from "./recordingPublisher.service.js";
 export const uploadLesson = async (
   data: UploadLessonRequest,
 ): Promise<UploadLessonResponse> => {
@@ -355,7 +356,7 @@ export const viewLessonContent = async (
       },
     },
   ];
-  const modules = await moduleModel.aggregate(pipeline);
+  const modules = signRecordingVideos(await moduleModel.aggregate(pipeline));
 
   return {
     modules,
@@ -407,7 +408,7 @@ export const viewCourseContentForOwner = async (
     },
   ];
 
-  const modules = await moduleModel.aggregate(pipeline);
+  const modules = signRecordingVideos(await moduleModel.aggregate(pipeline));
 
   return { modules };
 };
