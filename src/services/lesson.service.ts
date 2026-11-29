@@ -356,7 +356,7 @@ export const viewLessonContent = async (
       },
     },
   ];
-  const modules = signRecordingVideos(await moduleModel.aggregate(pipeline));
+  const modules = await signRecordingVideos(await moduleModel.aggregate(pipeline));
 
   return {
     modules,
@@ -408,7 +408,7 @@ export const viewCourseContentForOwner = async (
     },
   ];
 
-  const modules = signRecordingVideos(await moduleModel.aggregate(pipeline));
+  const modules = await signRecordingVideos(await moduleModel.aggregate(pipeline));
 
   return { modules };
 };

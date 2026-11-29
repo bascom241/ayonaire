@@ -11,6 +11,8 @@ describe("messaging socket security", () => {
         const io = { use: vi.fn(), on: vi.fn((_event, callback) => callback(socket)) };
         roomSocket(io);
         expect(io.use).toHaveBeenCalledWith(mocks.authenticate);
+        expect(socket.join).toHaveBeenCalledWith("user:student");
+        socket.join.mockClear();
         const id = "507f1f77bcf86cd799439011";
         const ack = vi.fn();
         mocks.exists.mockResolvedValueOnce(null).mockResolvedValueOnce({ _id: id });
@@ -25,7 +27,7 @@ describe("messaging socket security", () => {
     it("does not relay typing into an unjoined room or trust the supplied user", () => {
         const handlers = {};
         const emit = vi.fn();
-        const socket = { data: { user: { id: "student" } }, rooms: new Set(), on: vi.fn((name, cb) => { handlers[name] = cb; }), to: vi.fn(() => ({ emit })) };
+        const socket = { data: { user: { id: "student" } }, rooms: new Set(), join: vi.fn(), on: vi.fn((name, cb) => { handlers[name] = cb; }), to: vi.fn(() => ({ emit })) };
         roomSocket({ use: vi.fn(), on: vi.fn((_event, callback) => callback(socket)) });
         handlers["typing:start"]({ roomId: "room", user: "spoofed" });
         expect(emit).not.toHaveBeenCalled();
@@ -37,7 +39,7 @@ describe("messaging socket security", () => {
         const handlers = {};
         const emit = vi.fn();
         const sockets = vi.fn().mockResolvedValue([{ data: { user: { id: "member" } } }]);
-        const socket = { data: { user: { id: "student" } }, rooms: new Set(), on: vi.fn((name, cb) => { handlers[name] = cb; }) };
+        const socket = { data: { user: { id: "student" } }, rooms: new Set(), join: vi.fn(), on: vi.fn((name, cb) => { handlers[name] = cb; }) };
         const io = { use: vi.fn(), on: vi.fn((_event, callback) => callback(socket)), in: vi.fn(() => ({ fetchSockets: sockets })), to: vi.fn(() => ({ emit })) };
         roomSocket(io);
         handlers["room:presence:request"]({ roomId: "room" });

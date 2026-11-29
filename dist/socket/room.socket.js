@@ -14,6 +14,7 @@ const roomSocket = (io) => {
     };
     io.use(authenticateSocket);
     io.on("connection", (socket) => {
+        void socket.join(`user:${socket.data.user.id}`);
         socket.on("room:join", async (data, ack) => {
             const roomId = data?.roomId;
             if (typeof roomId !== "string" || !mongoose.isValidObjectId(roomId)) {

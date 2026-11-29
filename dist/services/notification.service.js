@@ -8,6 +8,9 @@ import { NotificationRecipientType, NotificationStatus, } from "../types/notific
 import { getPagination } from "../utils/getPagination.js";
 import { validateRequestBodyWithValues } from "../utils/validateRequestBody.js";
 import { sendBulkNotificationEmail } from "../config/mail.js";
+import notificationInboxModel from "../models/notificationInbox.model.js";
+import { io } from "../server.js";
+import { Types } from "mongoose";
 const resolveRecipientEmails = async (recipientType, recipients, courseId, cohortId) => {
     if (cohortId) {
         const cohort = await cohortModel.findById(cohortId).populate("students", "email");
@@ -17,7 +20,9 @@ const resolveRecipientEmails = async (recipientType, recipients, courseId, cohor
         const course = await courseModel.findById(courseId).populate("students", "email");
         return course?.students?.map((s) => s.email) || [];
     }
-    if (recipientType === NotificationRecipientType.SPECIFIC_USERS && recipients?.length) {
+    if (recipientType === NotificationRecipientType.SPECIFIC_USERS) {
+        if (!recipients?.length)
+            return [];
         const users = await userModel.find({ _id: { $in: recipients } }, "email");
         return users.map((u) => u.email);
     }
@@ -38,6 +43,9 @@ export const createNotification = async (userId, data) => {
         "name",
         "message",
     ]);
+    if (data.recipientType === NotificationRecipientType.SPECIFIC_USERS && !data.recipients?.length) {
+        throw new AppError("select at least one recipient", 400);
+    }
     const status = data.status ||
         (data.sendOption === "schedule" ? "scheduled" : "draft");
     const notification = await notificationModel.create({
@@ -55,7 +63,7 @@ export const createNotification = async (userId, data) => {
         status,
         createdBy: userId,
     });
-    if (data.sendOption === "now" || data.status === "sent") {
+    if ((data.sendOption === "now" && data.status !== "draft") || data.status === "sent") {
         return sendNotificationNow(notification._id.toString());
     }
     return notification;
@@ -65,6 +73,8 @@ export const sendNotificationNow = async (notificationId) => {
     if (!notification) {
         throw new AppError("notification not found", 404);
     }
+    if (notification.status === NotificationStatus.SENT)
+        return notification;
     let successCount = 0;
     let failedCount = 0;
     if (notification.channel === "email" ||
@@ -76,10 +86,37 @@ export const sendNotificationNow = async (notificationId) => {
         successCount = result.success;
         failedCount = result.failed;
     }
-    else {
-        // in-app only notifications count all resolved recipients as delivered
-        const emails = await resolveRecipientEmails(notification.recipientType, notification.recipients?.map((r) => r.toString()), notification.course?.toString(), notification.cohort?.toString());
-        successCount = emails.length;
+    if (notification.channel === "in-app" || notification.channel === "both") {
+        let recipientIds;
+        if (notification.cohort) {
+            const cohort = await cohortModel.findById(notification.cohort).select("students");
+            recipientIds = (cohort?.students ?? []).map((id) => id.toString());
+        }
+        else if (notification.course) {
+            const course = await courseModel.findById(notification.course).select("students");
+            recipientIds = (course?.students ?? []).map((id) => id.toString());
+        }
+        else {
+            const filter = {};
+            if (notification.recipientType === NotificationRecipientType.SPECIFIC_USERS)
+                filter._id = { $in: notification.recipients };
+            if (notification.recipientType === NotificationRecipientType.STUDENTS)
+                filter.role = UserRole.USER;
+            if (notification.recipientType === NotificationRecipientType.INSTRUCTORS)
+                filter.role = UserRole.INSTRUCTOR;
+            recipientIds = (await userModel.find(filter).select("_id")).map((user) => user._id.toString());
+        }
+        recipientIds = [...new Set(recipientIds)];
+        if (recipientIds.length) {
+            await notificationInboxModel.bulkWrite(recipientIds.map((id) => {
+                const recipient = new Types.ObjectId(id);
+                return { updateOne: { filter: { recipient, notification: notification._id }, update: { $setOnInsert: { recipient, notification: notification._id, name: notification.name, message: notification.message } }, upsert: true } };
+            }));
+            for (const id of recipientIds)
+                io.to(`user:${id}`).emit("notification:new");
+        }
+        if (notification.channel === "in-app")
+            successCount = recipientIds.length;
     }
     notification.status = NotificationStatus.SENT;
     notification.sentAt = new Date();

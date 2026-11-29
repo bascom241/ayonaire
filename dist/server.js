@@ -6,6 +6,7 @@ import http from "http";
 import { Server } from "socket.io";
 import connectSocket from "./socket/index.js";
 import { startReminderDelivery } from "./services/reminderDelivery.service.js";
+import { startRecordingPublisher } from "./services/recordingPublisher.service.js";
 console.log("Starting server...");
 const server = http.createServer(app);
 export const io = new Server(server, {
@@ -29,6 +30,7 @@ const startServer = async () => {
         await connecToDB();
         console.log("✅ Database connected");
         startReminderDelivery();
+        startRecordingPublisher();
         server.listen(port, "0.0.0.0", () => {
             console.log(`🚀 Server running on port ${port}`);
         });

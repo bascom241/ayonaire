@@ -6,6 +6,7 @@ import courseModel from "../models/course.model.js";
 import mongoose, { Types } from "mongoose";
 import { uploadMedia } from "../utils/uploadToCloudinary.js";
 import { issueCertificateIfEligible } from "./certificate.service.js";
+import { signRecordingVideos } from "./recordingPublisher.service.js";
 export const uploadLesson = async (data) => {
     const lessonData = {
         title: data.title,
@@ -269,7 +270,7 @@ export const viewLessonContent = async (data) => {
             },
         },
     ];
-    const modules = await moduleModel.aggregate(pipeline);
+    const modules = await signRecordingVideos(await moduleModel.aggregate(pipeline));
     return {
         modules,
         progress: myEnrollment ? myEnrollment.progress : 0,
@@ -310,6 +311,6 @@ export const viewCourseContentForOwner = async (courseId, userId, role) => {
             },
         },
     ];
-    const modules = await moduleModel.aggregate(pipeline);
+    const modules = await signRecordingVideos(await moduleModel.aggregate(pipeline));
     return { modules };
 };
