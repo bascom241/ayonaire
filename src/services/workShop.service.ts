@@ -16,6 +16,7 @@ import {
 import { validateRequestBodyWithValues } from "../utils/validateRequestBody.js";
 import { getPagination } from "../utils/getPagination.js";
 
+import { recordingOrganizers } from "./recordingDiscovery.service.js";
 import { AppError } from "../errors/AppError.js";
 
 const computeWorkshopStatus = (startDate: Date, endDate: Date): WorkShopStatus => {
@@ -35,6 +36,7 @@ const toCreateWorkShopResponse = (workshop: any): CreateWorkShopResponse => {
       : null;
 
   return {
+    recordingOrganizer: workshop.recordingOrganizer,
     id: workshop._id.toString(),
     course: { id: workshop.course._id.toString(), title: workshop.course.title },
     lesson: { id: workshop.lesson._id.toString(), title: workshop.lesson.title },
@@ -68,7 +70,8 @@ export const createWorkShop = async (
     "startDate",
     "endDate",
   ]);
-  const { title, description, platform, startDate, endDate, courseId, lessonId } = data;
+  const { title, description, platform, startDate, endDate, courseId, lessonId, recordingOrganizer } = data;
+  if (recordingOrganizer && !recordingOrganizers().includes(recordingOrganizer.toLowerCase())) throw new AppError("Recording organizer is not configured", 400);
   await assertWorkshopManager(courseId, userId!, role);
   if (!mongoose.isValidObjectId(lessonId) || !await lessonModel.exists({ _id: lessonId, course: courseId, isPublished: true, isLocked: false })) throw new AppError("Choose a published, unlocked lesson in the selected course", 400);
   if (!Number.isFinite(new Date(startDate).getTime()) || !Number.isFinite(new Date(endDate).getTime()) || new Date(endDate) <= new Date(startDate)) throw new AppError("Invalid workshop dates", 400);
@@ -76,6 +79,7 @@ export const createWorkShop = async (
   const workshop = await workshopModel.create({
     course: courseId,
     lesson: lessonId,
+    recordingOrganizer: recordingOrganizer?.toLowerCase(),
     title,
     description,
     platform,
@@ -135,7 +139,7 @@ export const editWorkShop = async (
   userId: string | undefined, role: string,
 ) => {
   validateRequestBodyWithValues<EditWorkShopRequest>(data, ["workShopId"]);
-  const { workShopId, title, description, platform, startDate, endDate } = data;
+  const { workShopId, title, description, platform, startDate, endDate, recordingOrganizer } = data;
 
   const workshop = await workshopModel.findById(workShopId);
   if (!workshop) {
@@ -154,6 +158,11 @@ export const editWorkShop = async (
       { referenceId: workShopId, referenceModel: "WorkShop" },
       { content: `New Workshop: ${title}` },
     );
+  }
+  if (recordingOrganizer !== undefined) {
+    if (recordingOrganizer && !recordingOrganizers().includes(recordingOrganizer.toLowerCase())) throw new AppError("Recording organizer is not configured", 400);
+    workshop.recordingOrganizer = recordingOrganizer.toLowerCase();
+    workshop.recordingDiscoveryStatus = "waiting";
   }
   if (description !== undefined) workshop.description = description;
   if (platform) {

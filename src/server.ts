@@ -9,6 +9,7 @@ import http from "http";
 import { Server } from "socket.io";
 import connectSocket from "./socket/index.js";
 import { startReminderDelivery } from "./services/reminderDelivery.service.js";
+import { startWorkshopRecordingDiscovery } from "./services/workshopRecordingDiscovery.service.js";
 import { startRecordingPublisher } from "./services/recordingPublisher.service.js";
 
 console.log("Starting server...");
@@ -41,6 +42,7 @@ const startServer = async () => {
     console.log("✅ Database connected");
     startReminderDelivery();
     startRecordingPublisher();
+    startWorkshopRecordingDiscovery();
 
     server.listen(port, "0.0.0.0", () => {
       console.log(`🚀 Server running on port ${port}`);

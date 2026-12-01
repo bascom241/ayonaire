@@ -5,6 +5,7 @@ export enum WorkShopStatus {
 }
 
 export interface CreateWorkShopRequest {
+  recordingOrganizer?: string;
   courseId: string;
   lessonId: string;
   title: string;
@@ -20,6 +21,7 @@ export interface CreateWorkShopRequest {
 }
 
 export interface CreateWorkShopResponse {
+  recordingOrganizer?: string;
   course: { id: string; title: string };
   lesson: { id: string; title: string };
   id: string;
@@ -60,6 +62,7 @@ export interface GetAllWorkShopsResponse {
 }
 
 export interface EditWorkShopRequest {
+  recordingOrganizer?: string;
   workShopId: string;
   title: string;
   description: string;

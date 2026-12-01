@@ -16,8 +16,10 @@ import { uploadVideo } from "../services/lesson.service.js";
 import { upload } from "../middlewares/multer.js";
 import { AppError } from "../errors/AppError.js";
 import { AuthRequest } from "../middlewares/auth.middleware.js";
+import { recordingOrganizers } from "../services/recordingDiscovery.service.js";
 const router = express.Router();
 router.use(authorize);
+router.get("/recording-organizers", restrictTo("admin", "instructor"), (_req, res) => { res.json({ success: true, data: recordingOrganizers() }); });
 router.get("/courses", restrictTo("admin", "instructor"), async (req: AuthRequest, res, next) => {
   try { const ids = await accessibleCourseIds(req.user!.id, req.user!.role); res.json({ success: true, data: await courseModel.find({ _id: { $in: ids } }).select("title").sort({ title: 1 }).lean() }); } catch (error) { next(error); }
 });

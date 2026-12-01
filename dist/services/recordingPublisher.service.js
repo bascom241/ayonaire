@@ -28,7 +28,7 @@ export async function signRecordingVideos(modules) {
             }
     return modules;
 }
-export async function enqueueRecording(organizer, fileId, lessonId, userId) {
+export async function enqueueRecording(organizer, fileId, lessonId, userId, workshopId) {
     bunnyLibrary();
     if (!mongoose.isValidObjectId(lessonId) || !await lessonModel.exists({ _id: lessonId }))
         throw new AppError("Lesson not found", 404);
@@ -42,7 +42,7 @@ export async function enqueueRecording(organizer, fileId, lessonId, userId) {
     if (data.trashed || data.mimeType !== "video/mp4" || !data.capabilities?.canDownload || !Number.isSafeInteger(size) || size <= 0)
         throw new AppError("Recording is unavailable for download", 400);
     try {
-        return await recordingJob.create({ organizer: organizer.toLowerCase(), fileId, fileName: data.name, size, lesson: lessonId, requestedBy: userId });
+        return await recordingJob.create({ organizer: organizer.toLowerCase(), fileId, fileName: data.name, size, lesson: lessonId, requestedBy: userId, workshop: workshopId });
     }
     catch (error) {
         if (error?.code === 11000)

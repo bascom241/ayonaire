@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authorize, restrictTo } from "../middlewares/auth.middleware.js";
 import { listOrganizerRecordings, recordingOrganizers } from "../services/recordingDiscovery.service.js";
 import { enqueueRecording } from "../services/recordingPublisher.service.js";
+import workshopModel from "../models/workshop.model.js";
 import recordingJob from "../models/recordingJob.model.js";
 import lessonModel from "../models/lesson.model.js";
 import { AppError } from "../errors/AppError.js";
@@ -11,6 +12,13 @@ router.use(authorize, restrictTo("admin"));
 router.get("/organizers", (_req, res) => { res.json({ success: true, data: recordingOrganizers() }); });
 router.get("/lessons", async (_req, res, next) => {
   try { res.json({ success: true, data: await lessonModel.find().select("title course module order").populate("course", "title").populate("module", "title").sort({ title: 1 }).lean() }); } catch (error) { next(error); }
+});
+router.get("/workshops", async (_req, res, next) => {
+  try {
+    const workshops = await workshopModel.find({ recordingOrganizer: { $exists: true, $ne: "" } }).select("title endDate recordingOrganizer recordingDiscoveryStatus lesson").sort({ endDate: -1 }).limit(200).lean();
+    const jobs = await recordingJob.find({ workshop: { $in: workshops.map(w => w._id) } }).select("workshop status error fileName").lean();
+    res.json({ success: true, data: workshops.map(w => ({ ...w, jobs: jobs.filter(j => String(j.workshop) === String(w._id)) })) });
+  } catch (error) { next(error); }
 });
 router.get("/jobs", async (_req, res, next) => {
   try { res.json({ success: true, data: await recordingJob.find().select("organizer fileId fileName lesson status error createdAt updatedAt").sort({ createdAt: -1 }).limit(200).lean() }); } catch (error) { next(error); }

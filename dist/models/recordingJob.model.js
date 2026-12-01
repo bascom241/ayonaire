@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 const schema = new Schema({
+    workshop: { type: Schema.Types.ObjectId, ref: "WorkShop", index: true },
     organizer: { type: String, required: true },
     fileId: { type: String, required: true },
     fileName: { type: String, required: true },

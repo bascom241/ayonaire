@@ -21,3 +21,9 @@ Find the library ID and API key in the video library's API settings. Enable embe
 ## Operation and limitations
 
 The worker streams each recording from Drive to Bunny and polls until encoding finishes. Failed jobs can be retried by an administrator; an interrupted upload restarts. Test a real upload and playback with your credentials before production. A failure between Bunny creating a video and saving its ID may leave an orphaned video in the library. Removing a recording from a lesson does not delete it from Bunny.
+
+## Automatic workshop recordings
+
+Select a configured recording organizer when creating a Google Meet workshop. The worker checks completed workshops for up to 29 days, finds a single conference by Meet code and scheduled time, and queues generated recordings for the linked lesson. Multiple matching conferences or overlapping workshops require admin review; no video is published for an ambiguous match. Check automatic recording status under Workshops > Publish class recordings. Existing workshops can be edited to select an organizer; discovery only checks workshops completed within the last 29 days.
+
+Enable the Google Meet API and add `https://www.googleapis.com/auth/meetings.space.readonly` to the service account domain-wide delegation alongside the Drive scope. The selected account must be the meeting organizer and have access to the recording. Bunny must be configured as above. Google Meet recording must be enabled and started separately. Test with a real meeting and credentials.

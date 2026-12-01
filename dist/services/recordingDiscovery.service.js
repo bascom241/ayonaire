@@ -5,14 +5,14 @@ import { AppError } from "../errors/AppError.js";
 export function recordingOrganizers() {
     return (process.env.GOOGLE_RECORDING_ORGANIZERS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
 }
-export async function organizerDriveToken(organizer) {
+export async function organizerDriveToken(organizer, meet = false) {
     if (!recordingOrganizers().includes(organizer.toLowerCase()))
         throw new AppError("Organizer is not configured", 400);
     const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
     const key = process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY?.replace(/\\n/g, "\n");
     if (!email || !key)
         throw new AppError("Google recording access is not configured", 503);
-    const assertion = jwt.sign({ scope: "https://www.googleapis.com/auth/drive.readonly" }, key, {
+    const assertion = jwt.sign({ scope: meet ? "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/meetings.space.readonly" : "https://www.googleapis.com/auth/drive.readonly" }, key, {
         algorithm: "RS256", issuer: email, subject: organizer, audience: "https://oauth2.googleapis.com/token", expiresIn: "1h",
     });
     const result = await axios.post("https://oauth2.googleapis.com/token", new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }).toString(), { headers: { "Content-Type": "application/x-www-form-urlencoded" }, timeout: 15000 });

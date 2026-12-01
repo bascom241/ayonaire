@@ -26,7 +26,7 @@ export async function signRecordingVideos(modules: any[]) {
   return modules;
 }
 
-export async function enqueueRecording(organizer: string, fileId: string, lessonId: string, userId: string) {
+export async function enqueueRecording(organizer: string, fileId: string, lessonId: string, userId: string, workshopId?: string) {
   bunnyLibrary();
   if (!mongoose.isValidObjectId(lessonId) || !await lessonModel.exists({ _id: lessonId })) throw new AppError("Lesson not found", 404);
   if (!/^[a-zA-Z0-9_-]+$/.test(fileId)) throw new AppError("Invalid recording ID", 400);
@@ -37,7 +37,7 @@ export async function enqueueRecording(organizer: string, fileId: string, lesson
   const size = Number(data.size);
   if (data.trashed || data.mimeType !== "video/mp4" || !data.capabilities?.canDownload || !Number.isSafeInteger(size) || size <= 0) throw new AppError("Recording is unavailable for download", 400);
   try {
-    return await recordingJob.create({ organizer: organizer.toLowerCase(), fileId, fileName: data.name, size, lesson: lessonId, requestedBy: userId });
+    return await recordingJob.create({ organizer: organizer.toLowerCase(), fileId, fileName: data.name, size, lesson: lessonId, requestedBy: userId, workshop: workshopId });
   } catch (error: any) {
     if (error?.code === 11000) throw new AppError("This recording already has a publishing job", 409);
     throw error;

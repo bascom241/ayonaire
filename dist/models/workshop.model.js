@@ -18,6 +18,8 @@ const platFormSchema = new Schema({
 const workShopSchema = new Schema({
     course: { type: Schema.Types.ObjectId, ref: "Course", required: true, index: true },
     lesson: { type: Schema.Types.ObjectId, ref: "Lesson", required: true },
+    recordingOrganizer: { type: String, lowercase: true, trim: true },
+    recordingDiscoveryStatus: { type: String, enum: ["waiting", "attention", "error"], default: "waiting" },
     title: {
         type: String,
         required: [true, "workshop name is required"],

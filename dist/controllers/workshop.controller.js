@@ -14,6 +14,7 @@ export const create = async (req, res, next) => {
             endDate,
             courseId: req.body.courseId,
             lessonId: req.body.lessonId,
+            recordingOrganizer: req.body.recordingOrganizer,
         };
         const data = await createWorkShop(dataToSend, userId, authRequest.user.role);
         res
@@ -67,6 +68,7 @@ export const edit = async (req, res, next) => {
             startDate,
             endDate,
             workShopId: id,
+            recordingOrganizer: req.body.recordingOrganizer,
         };
         const data = await editWorkShop(dataToSend, userId, authRequest.user.role);
         res.status(200).json({ success: true, data });
