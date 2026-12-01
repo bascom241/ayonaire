@@ -47,7 +47,7 @@ const inferVideoProvider = (url: string): IntroVideo["provider"] => {
   }
   if (host.includes("vimeo.com")) return "vimeo";
   if (host.includes("mux.com") || host.includes("mux.dev")) return "mux";
-  if (host.includes("bunnycdn.com") || host.includes("bunny.net")) {
+  if (host.includes("bunnycdn.com") || host.includes("bunny.net") || host === "player.mediadelivery.net") {
     return "bunny";
   }
   if (host.includes("cloudinary.com")) return "cloudinary";
