@@ -91,7 +91,6 @@ const inferVideoProvider = (
   if (host.includes("bunnycdn.com") || host.includes("bunny.net")) {
     return "bunny";
   }
-  if (host.includes("cloudflarestream.com")) return "cloudflare";
   if (host.includes("cloudinary.com")) return "cloudinary";
 
   return "external";

@@ -12,7 +12,6 @@ export interface LessonVideo {
     | "vimeo"
     | "mux"
     | "bunny"
-    | "cloudflare"
     | "external";
 }
 

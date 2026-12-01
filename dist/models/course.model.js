@@ -31,7 +31,6 @@ const courseSchema = new Schema({
                     "vimeo",
                     "mux",
                     "bunny",
-                    "cloudflare",
                     "external",
                 ],
                 default: "cloudinary",

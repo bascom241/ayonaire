@@ -8,7 +8,6 @@ const schema = new Schema({
     requestedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     status: { type: String, enum: ["queued", "uploading", "processing", "published", "failed"], default: "queued" },
     bunnyId: String,
-    cloudflareId: String,
     uploadUrl: { type: String, select: false },
     failedFrom: { type: String, enum: ["queued", "uploading", "processing"] },
     error: String,

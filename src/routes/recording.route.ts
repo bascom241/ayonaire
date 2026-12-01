@@ -26,7 +26,7 @@ router.post("/jobs/:id/retry", async (req, res, next) => {
   try {
     const failed = await recordingJob.findOne({ _id: req.params.id, status: "failed" });
     if (!failed) return res.status(404).json({ success: false, message: "Failed job not found" });
-    const job = await recordingJob.findOneAndUpdate({ _id: failed._id, status: "failed" }, { $set: { status: failed.failedFrom === "processing" ? "processing" : "queued" }, $unset: { error: 1, leaseUntil: 1, leaseToken: 1 } }, { new: true });
+    const job = await recordingJob.findOneAndUpdate({ _id: failed._id, status: "failed" }, { $set: { status: failed.bunnyId ? "queued" : failed.failedFrom === "processing" ? "processing" : "queued" }, $unset: { error: 1, leaseUntil: 1, leaseToken: 1 } }, { new: true });
     if (!job) return res.status(404).json({ success: false, message: "Failed job not found" });
     return res.json({ success: true });
   } catch (error) { next(error instanceof AppError ? error : new AppError("Could not access the recording provider", 502)); }

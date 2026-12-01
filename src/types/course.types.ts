@@ -26,7 +26,6 @@ export interface IntroVideo {
     | "vimeo"
     | "mux"
     | "bunny"
-    | "cloudflare"
     | "external";
 }
 
