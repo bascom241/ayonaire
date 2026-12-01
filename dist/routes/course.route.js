@@ -7,7 +7,7 @@ import { cache } from "../middlewares/cache.middleware.js";
 router.get("/all", getAll);
 router.get("/cat", authorize, getCourseCategories);
 router.post("/cat", authorize, restrictTo("admin"), createCourseCat);
-router.post("/create", authorize, restrictTo("admin", "instructor"), upload.fields([
+router.post("/create", authorize, restrictTo("admin"), upload.fields([
     { name: "thumbnail", maxCount: 1 },
     { name: "introVideo", maxCount: 1 },
 ]), create);
@@ -16,7 +16,7 @@ router.put("/edit", authorize, restrictTo("admin", "instructor"), upload.fields(
     { name: "introVideo", maxCount: 1 },
 ]), edit);
 router.put("/assign", authorize, restrictTo("admin"), assign);
-router.put("/save-to-draft", authorize, restrictTo("admin", "instructor"), upload.fields([
+router.put("/save-to-draft", authorize, restrictTo("admin"), upload.fields([
     { name: "thumbnail", maxCount: 1 },
     { name: "introVideo", maxCount: 1 },
 ]), saveToDraft);

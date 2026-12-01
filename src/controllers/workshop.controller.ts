@@ -15,7 +15,7 @@ import {
 import { AppError } from "../errors/AppError.js";
 
 interface WorkShopAuthRequest extends Request {
-  user?: { id?: string };
+  user?: { id: string; role: string };
 }
 export const create = async (
   req: Request,
@@ -36,9 +36,11 @@ export const create = async (
       status,
       startDate,
       endDate,
+      courseId: req.body.courseId,
+      lessonId: req.body.lessonId,
     };
 
-    const data = await createWorkShop(dataToSend, userId);
+    const data = await createWorkShop(dataToSend, userId, authRequest.user!.role);
     res
       .status(200)
       .json({ success: true, data, message: "WorkShop Created successfully" });
@@ -49,7 +51,7 @@ export const create = async (
 
 export const get = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const data = await getAllWorkShops(req.query);
+    const data = await getAllWorkShops(req.query, (req as WorkShopAuthRequest).user!.id, (req as WorkShopAuthRequest).user!.role);
     return res
       .status(200)
       .json({ success: true, data, message: "Workshops fetched successfully" });
@@ -68,7 +70,7 @@ export const getOne = async (
     if (!id || typeof id !== "string") {
       throw new AppError("Workshop id is required", 400);
     }
-    const data = await getWorkShopById(id);
+    const data = await getWorkShopById(id, (req as WorkShopAuthRequest).user!.id, (req as WorkShopAuthRequest).user!.role);
     res
       .status(200)
       .json({ success: true, data, message: "Workshop fetched successfully" });
@@ -100,7 +102,7 @@ export const edit = async (req: Request, res: Response, next: NextFunction) => {
       workShopId: id,
     };
 
-    const data = await editWorkShop(dataToSend, userId);
+    const data = await editWorkShop(dataToSend, userId, authRequest.user!.role);
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
@@ -119,7 +121,7 @@ export const remove = async (
     }
 
     const dataToSend: DeleteWorkShopRequest = { workShopId: id };
-    const data = await deleteWorkShop(dataToSend);
+    const data = await deleteWorkShop(dataToSend, (req as WorkShopAuthRequest).user!.id, (req as WorkShopAuthRequest).user!.role);
     res.status(200).json({ success: true, message: data });
   } catch (error) {
     next(error);

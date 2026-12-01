@@ -81,6 +81,7 @@ export const uploadVideo = async (lessonId, data) => {
         const result = await uploadMedia(video.buffer, "video");
         uploadedVideos.push({
             title: video.title,
+            workshop: video.workshop ? new mongoose.Types.ObjectId(video.workshop) : undefined,
             url: result.secure_url,
             publicId: result.public_id,
             duration: result.duration || 0,

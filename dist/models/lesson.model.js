@@ -19,6 +19,7 @@ const lessonSchema = new Schema({
     videos: [
         {
             title: { type: String, required: true },
+            workshop: { type: Schema.Types.ObjectId, ref: "WorkShop" },
             url: { type: String, required: true },
             publicId: String,
             duration: { type: Number, default: 0 },

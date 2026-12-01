@@ -12,8 +12,10 @@ export const create = async (req, res, next) => {
             status,
             startDate,
             endDate,
+            courseId: req.body.courseId,
+            lessonId: req.body.lessonId,
         };
-        const data = await createWorkShop(dataToSend, userId);
+        const data = await createWorkShop(dataToSend, userId, authRequest.user.role);
         res
             .status(200)
             .json({ success: true, data, message: "WorkShop Created successfully" });
@@ -24,7 +26,7 @@ export const create = async (req, res, next) => {
 };
 export const get = async (req, res, next) => {
     try {
-        const data = await getAllWorkShops(req.query);
+        const data = await getAllWorkShops(req.query, req.user.id, req.user.role);
         return res
             .status(200)
             .json({ success: true, data, message: "Workshops fetched successfully" });
@@ -39,7 +41,7 @@ export const getOne = async (req, res, next) => {
         if (!id || typeof id !== "string") {
             throw new AppError("Workshop id is required", 400);
         }
-        const data = await getWorkShopById(id);
+        const data = await getWorkShopById(id, req.user.id, req.user.role);
         res
             .status(200)
             .json({ success: true, data, message: "Workshop fetched successfully" });
@@ -66,7 +68,7 @@ export const edit = async (req, res, next) => {
             endDate,
             workShopId: id,
         };
-        const data = await editWorkShop(dataToSend, userId);
+        const data = await editWorkShop(dataToSend, userId, authRequest.user.role);
         res.status(200).json({ success: true, data });
     }
     catch (error) {
@@ -80,7 +82,7 @@ export const remove = async (req, res, next) => {
             throw new AppError("Workshop id is required", 400);
         }
         const dataToSend = { workShopId: id };
-        const data = await deleteWorkShop(dataToSend);
+        const data = await deleteWorkShop(dataToSend, req.user.id, req.user.role);
         res.status(200).json({ success: true, message: data });
     }
     catch (error) {

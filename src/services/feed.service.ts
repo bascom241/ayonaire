@@ -220,7 +220,7 @@ export const viewFeeds = async (
     limit: query.limit || 20,
   });
 
-  const filter: Record<string, any> = {};
+  const filter: Record<string, any> = { referenceModel: { $ne: "WorkShop" } };
   if (tag) {
     filter.tag = tag;
   }

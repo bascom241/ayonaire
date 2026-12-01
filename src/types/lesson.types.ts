@@ -79,6 +79,7 @@ export interface UploadLessonResponse {
 
 export interface VideoData {
   title: string;
+  workshop?: string;
   buffer: Buffer;
   mimetype: string;
   originalname: string;

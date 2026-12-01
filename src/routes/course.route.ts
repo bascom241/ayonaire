@@ -23,7 +23,7 @@ router.post("/cat", authorize, restrictTo("admin"), createCourseCat);
 router.post(
   "/create",
   authorize,
-  restrictTo("admin", "instructor"),
+  restrictTo("admin"),
   upload.fields([
     { name: "thumbnail", maxCount: 1 },
     { name: "introVideo", maxCount: 1 },
@@ -44,7 +44,7 @@ router.put("/assign", authorize, restrictTo("admin"), assign);
 router.put(
   "/save-to-draft",
   authorize,
-  restrictTo("admin", "instructor"),
+  restrictTo("admin"),
   upload.fields([
     { name: "thumbnail", maxCount: 1 },
     { name: "introVideo", maxCount: 1 },

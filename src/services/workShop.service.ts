@@ -1,3 +1,7 @@
+import courseModel from "../models/course.model.js";
+import lessonModel from "../models/lesson.model.js";
+import enrollmentModel from "../models/enrollment.model.js";
+import mongoose from "mongoose";
 import feedModel from "../models/feed.model.js";
 import workshopModel from "../models/workshop.model.js";
 import {
@@ -32,6 +36,8 @@ const toCreateWorkShopResponse = (workshop: any): CreateWorkShopResponse => {
 
   return {
     id: workshop._id.toString(),
+    course: { id: workshop.course._id.toString(), title: workshop.course.title },
+    lesson: { id: workshop.lesson._id.toString(), title: workshop.lesson.title },
     title: workshop.title,
     description: workshop.description,
     platform: {
@@ -51,16 +57,25 @@ const toCreateWorkShopResponse = (workshop: any): CreateWorkShopResponse => {
 export const createWorkShop = async (
   data: CreateWorkShopRequest,
   userId: string | undefined,
+  role: string,
 ): Promise<CreateWorkShopResponse> => {
   validateRequestBodyWithValues<CreateWorkShopRequest>(data, [
+    "courseId",
+    "lessonId",
     "title",
     "description",
     "platform",
     "startDate",
     "endDate",
   ]);
-  const { title, description, platform, startDate, endDate } = data;
+  const { title, description, platform, startDate, endDate, courseId, lessonId } = data;
+  await assertWorkshopManager(courseId, userId!, role);
+  if (!mongoose.isValidObjectId(lessonId) || !await lessonModel.exists({ _id: lessonId, course: courseId, isPublished: true, isLocked: false })) throw new AppError("Choose a published, unlocked lesson in the selected course", 400);
+  if (!Number.isFinite(new Date(startDate).getTime()) || !Number.isFinite(new Date(endDate).getTime()) || new Date(endDate) <= new Date(startDate)) throw new AppError("Invalid workshop dates", 400);
+  try { const url = new URL(platform.link); if (!["http:", "https:"].includes(url.protocol)) throw new Error(); } catch { throw new AppError("A valid meeting link is required", 400); }
   const workshop = await workshopModel.create({
+    course: courseId,
+    lesson: lessonId,
     title,
     description,
     platform,
@@ -69,36 +84,30 @@ export const createWorkShop = async (
     createdBy: userId,
   });
 
-  await feedModel.create({
-    userId,
-    type: "workshop",
-    referenceId: workshop._id,
-    referenceModel: "WorkShop",
-    content: `New Workshop: ${workshop.title}`,
-  });
-
   const populatedWorkshop = await workshopModel
     .findById(workshop._id)
-    .populate("createdBy", "name");
+    .populate("createdBy", "name").populate("course", "title").populate("lesson", "title");
 
   return toCreateWorkShopResponse(populatedWorkshop);
 };
 
 export const getAllWorkShops = async (
-  data: any,
+  data: any, userId: string, role: string,
 ): Promise<GetAllWorkShopsResponse> => {
   const { page, limit, skip } = getPagination(data);
+  const courseIds = await accessibleCourseIds(userId, role);
+  const filter = { course: { $in: courseIds }, lesson: { $exists: true, $ne: null } };
   const [workshop, total] = await Promise.all([
     workshopModel
-      .find()
-      .populate("createdBy", "name")
+      .find(filter)
+      .populate("createdBy", "name").populate("course", "title").populate("lesson", "title")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
-    workshopModel.countDocuments(),
+    workshopModel.countDocuments(filter),
   ]);
   return {
-    workshops: workshop.map(toCreateWorkShopResponse),
+    workshops: workshop.filter(w => w.course && w.lesson).map(toCreateWorkShopResponse),
     pagination: {
       page,
       limit,
@@ -109,20 +118,21 @@ export const getAllWorkShops = async (
 };
 
 export const getWorkShopById = async (
-  workShopId: string,
+  workShopId: string, userId: string, role: string,
 ): Promise<CreateWorkShopResponse> => {
   const workshop = await workshopModel
     .findById(workShopId)
-    .populate("createdBy", "name");
+    .populate("createdBy", "name").populate("course", "title").populate("lesson", "title");
   if (!workshop) {
     throw new AppError("workshop not found", 404);
   }
+  if (!workshop.course || !workshop.lesson || !(await accessibleCourseIds(userId, role)).some(id => id.toString() === workshop.course._id.toString())) throw new AppError("Workshop access denied", 403);
   return toCreateWorkShopResponse(workshop);
 };
 
 export const editWorkShop = async (
   data: EditWorkShopRequest,
-  userId: string | undefined,
+  userId: string | undefined, role: string,
 ) => {
   validateRequestBodyWithValues<EditWorkShopRequest>(data, ["workShopId"]);
   const { workShopId, title, description, platform, startDate, endDate } = data;
@@ -132,6 +142,11 @@ export const editWorkShop = async (
     throw new AppError("workshop not found", 404);
   }
 
+  if (!workshop.course) throw new AppError("Workshop has no course", 400);
+  await assertWorkshopManager(workshop.course.toString(), userId!, role);
+  const start = new Date(startDate ?? workshop.startDate);
+  const end = new Date(endDate ?? workshop.endDate);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || end <= start) throw new AppError("Invalid workshop dates", 400);
   if (title !== undefined) {
     workshop.title = title;
 
@@ -144,7 +159,10 @@ export const editWorkShop = async (
   if (platform) {
     const { name, link, type } = platform;
     if (name !== undefined) workshop.platform.name = name;
-    if (link !== undefined) workshop.platform.link = link;
+    if (link !== undefined) {
+      try { const url = new URL(link); if (!["http:", "https:"].includes(url.protocol)) throw new Error(); } catch { throw new AppError("A valid meeting link is required", 400); }
+      workshop.platform.link = link;
+    }
     if (type !== undefined) workshop.platform.type = type as PlatformName;
   }
   if (startDate !== undefined) workshop.startDate = new Date(startDate);
@@ -154,13 +172,13 @@ export const editWorkShop = async (
 
   const populatedWorkshop = await workshopModel
     .findById(workshop._id)
-    .populate("createdBy", "name");
+    .populate("createdBy", "name").populate("course", "title").populate("lesson", "title");
 
   return toCreateWorkShopResponse(populatedWorkshop);
 };
 
 export const deleteWorkShop = async (
-  data: DeleteWorkShopRequest,
+  data: DeleteWorkShopRequest, userId: string, role: string,
 ): Promise<string> => {
   validateRequestBodyWithValues<DeleteWorkShopRequest>(data, ["workShopId"]);
   const { workShopId } = data;
@@ -170,6 +188,8 @@ export const deleteWorkShop = async (
     throw new AppError("workshop not found", 404);
   }
 
+  if (!workshop.course) throw new AppError("Workshop has no course", 400);
+  await assertWorkshopManager(workshop.course.toString(), userId, role);
   await workshopModel.findByIdAndDelete(workShopId);
   await feedModel.deleteMany({
     referenceId: workShopId,
@@ -178,3 +198,17 @@ export const deleteWorkShop = async (
 
   return "Workshop deleted successfully";
 };
+
+export async function accessibleCourseIds(userId: string, role: string) {
+  if (role === "admin") return courseModel.find().distinct("_id");
+  if (role === "instructor") return courseModel.find({ instructor: userId }).distinct("_id");
+  return enrollmentModel.find({ student: userId, status: { $ne: "cancelled" } }).distinct("course");
+}
+
+export async function assertWorkshopManager(courseId: string, userId: string, role: string) {
+  if (!mongoose.isValidObjectId(courseId)) throw new AppError("Invalid course", 400);
+  const course = await courseModel.findById(courseId);
+  if (!course) throw new AppError("Course not found", 404);
+  if (role !== "admin" && (role !== "instructor" || course.instructor?.toString() !== userId)) throw new AppError("You are not assigned to this course", 403);
+  return course;
+}

@@ -167,7 +167,7 @@ export const viewFeeds = async (query = {}) => {
         page: query.page,
         limit: query.limit || 20,
     });
-    const filter = {};
+    const filter = { referenceModel: { $ne: "WorkShop" } };
     if (tag) {
         filter.tag = tag;
     }

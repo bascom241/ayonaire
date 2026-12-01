@@ -5,6 +5,8 @@ export enum WorkShopStatus {
 }
 
 export interface CreateWorkShopRequest {
+  courseId: string;
+  lessonId: string;
   title: string;
   description: string;
   platform: {
@@ -18,6 +20,8 @@ export interface CreateWorkShopRequest {
 }
 
 export interface CreateWorkShopResponse {
+  course: { id: string; title: string };
+  lesson: { id: string; title: string };
   id: string;
   title: string;
   description: string;

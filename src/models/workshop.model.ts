@@ -22,6 +22,8 @@ const platFormSchema = new Schema(
 
 const workShopSchema = new Schema(
   {
+    course: { type: Schema.Types.ObjectId, ref: "Course", required: true, index: true },
+    lesson: { type: Schema.Types.ObjectId, ref: "Lesson", required: true },
     title: {
       type: String,
       required: [true, "workshop name is required"],
